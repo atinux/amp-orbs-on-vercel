@@ -8,7 +8,7 @@
     "check": "node --check dispatch.mjs"
   },
   "dependencies": {
-    "@ampcode/cli": "0.0.1793104576-gc52692",
+    "@ampcode/cli": "0.0.1796126448-gd31b65",
     "@vercel/oidc": "4.0.3",
     "@vercel/sandbox": "3.9.0"
   },
