@@ -9,7 +9,12 @@
 import { APIError, Sandbox, Snapshot } from '@vercel/sandbox'
 import { getVercelOidcToken } from '@vercel/oidc'
 
-const { ORB_OPERATION, ORB_ID, ORB_TOKEN, AMP_URL } = process.env
+const { ORB_OPERATION, ORB_ID, ORB_TOKEN, AMP_URL, ORB_TYPE } = process.env
+
+// vCPUs for each orb type configured on the provider in Amp. Each vCPU comes
+// with 2 GB of memory. ORB_TYPE is unset when the provider has no orb types.
+const ORB_TYPE_VCPUS = { small: 2, medium: 4, large: 8, xlarge: 16 }
+const DEFAULT_VCPUS = 4
 
 // The orb-image daemon (zero instances) makes every deployment build Amp's orb
 // image and push it to this VCR repository.
@@ -69,13 +74,19 @@ async function findResumableOrb() {
 }
 
 if (ORB_OPERATION === 'spawn') {
+	if (ORB_TYPE && !Object.hasOwn(ORB_TYPE_VCPUS, ORB_TYPE)) {
+		throw new Error(`Unknown ORB_TYPE "${ORB_TYPE}". Supported types: ${Object.keys(ORB_TYPE_VCPUS).join(', ')}.`)
+	}
+	const vcpus = ORB_TYPE ? ORB_TYPE_VCPUS[ORB_TYPE] : DEFAULT_VCPUS
 	// Resolve the image only for new orbs; existing orbs resume from their disk.
 	const image = (await findResumableOrb()) ? undefined : await resolveOrbImage()
-	if (image) console.log(`Creating ${ORB_ID} from ${image}`)
+	if (image) console.log(`Creating ${ORB_ID} from ${image} with ${vcpus} vCPUs`)
+	// A thread keeps its orb type for life, so an existing orb already has
+	// these resources; getOrCreate() ignores them for existing sandboxes.
 	const sandbox = await Sandbox.getOrCreate({
 		name: ORB_ID,
 		...(image ? { image } : {}),
-		resources: { vcpus: 4 },
+		resources: { vcpus },
 		timeout: 60 * 60 * 1000,
 		persistent: true,
 		snapshotExpiration: SNAPSHOT_EXPIRATION_MS,

@@ -48,7 +48,20 @@ For each job, `dispatch.mjs` does the following:
 - `pause` stops the sandbox. Vercel keeps the files but not the memory.
 - `delete` stops the sandbox, deletes its snapshots, and deletes the sandbox.
 
-Orbs use 4 vCPUs and 8 GB of memory, and stop after one hour at most. A paused orb's snapshot expires 30 days after its last pause.
+Orbs use 4 vCPUs and 8 GB of memory by default, and stop after one hour at most. A paused orb's snapshot expires 30 days after its last pause.
+
+## Orb types
+
+To let members pick an orb size, open your provider's **Edit** dialog in Amp's orb settings and add any of these [orb types](https://ampcode.com/docs/orbs/self-hosted#orb-types):
+
+| Orb type | vCPUs | Memory |
+| --- | --- | --- |
+| `small` | 2 | 4 GB |
+| `medium` | 4 | 8 GB |
+| `large` | 8 | 16 GB |
+| `xlarge` | 16 | 32 GB |
+
+Your Vercel plan caps the size: Hobby allows up to 4 vCPUs, Pro up to 8. See [Sandbox limits](https://vercel.com/docs/vercel-sandbox/pricing#resource-limits). A thread keeps its type for life. A spawn with any other type name fails with an error that lists the supported types. To change the sizes, edit `ORB_TYPE_VCPUS` in `provider/dispatch.mjs`.
 
 ## Deploy with the CLI
 
